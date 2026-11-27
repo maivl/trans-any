@@ -1,4 +1,4 @@
-import { joinRoom, getRelaySockets } from 'trystero'
+import { joinRoom, getRelaySockets } from '@trystero-p2p/ws-relay'
 import type { PeerInfo, ChatMessage, WireMessage, WireMedia, WireProfile, Profile } from '../types'
 import { colorFromId, randomId } from './utils'
 import { log } from './debug'
@@ -68,21 +68,13 @@ export interface ChatHandlers {
 const APP_ID = 'zai-trystero-p2p-chat-v1'
 
 /**
- * Curated, known-reliable Nostr relays used for signaling. A broad set
- * maximizes the chance both peers share at least one working relay even if
- * some are blocked or rate-limited on their network. damus is excluded
- * (aggressively rate-limits Trystero's announces).
+ * WebSocket relay URL for signaling. Deployed as a Cloudflare Durable Object
+ * using the ws-relay strategy. See signaling-relay/ directory.
  */
+// Cloudflare Durable Object signaling relay.
+// Replace with your deployed Worker URL after `wrangler deploy`.
 export const DEFAULT_RELAY_URLS = [
-  'wss://nos.lol',
-  'wss://relay.nostrdice.com',
-  'wss://nostr.data.haus',
-  'wss://relay.mostr.pub',
-  'wss://nostr-01.yakihonne.com',
-  'wss://relay.snort.social',
-  'wss://nostr.wine',
-  'wss://nostr.mom',
-  'wss://relay.nostr.net',
+  'wss://trans-any-signaling.fynut.workers.dev',
 ]
 
 export const DEFAULT_GATEWAY_URLS = [

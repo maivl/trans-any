@@ -503,7 +503,7 @@ function SettingsBubble(props: {
               onInput={(e) => setRelayText(e.currentTarget.value)}
               rows={5}
               class="w-full resize-none rounded-lg border border-zinc-300 bg-zinc-100 px-2.5 py-1.5 font-mono text-[11px] leading-relaxed text-zinc-800 outline-none focus:border-zinc-500 focus:bg-white"
-              placeholder="wss://nos.lol"
+              placeholder="wss://trans-any-signaling.fynut.workers.dev"
             />
           </div>
           <div class="flex items-center justify-end gap-2">

@@ -1,0 +1,13 @@
+name = "trans-any-signaling"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+
+# Durable Object binding
+[[durable_objects.bindings]]
+name = "SIGNALING_ROOM"
+class_name = "SignalingRoom"
+
+# Migration: free plan requires SQLite-backed Durable Objects
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["SignalingRoom"]
