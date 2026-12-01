@@ -125,6 +125,8 @@ export function joinRelayRoom(
       if (!peers.has(peerId)) {
         peers.set(peerId, true)
         log.ok('peer discovered', { peerId })
+        // Re-announce ourselves immediately so the new peer sees us
+        announce()
         callbacks?.onPeerHandshake?.(peerId)
         _onPeerJoin?.(peerId)
       }
@@ -185,7 +187,7 @@ export function joinRelayRoom(
   }
 
   // Re-announce for late joiners
-  const announceInterval = setInterval(announce, 15000)
+  const announceInterval = setInterval(announce, 5000)
 
   const room: RoomHandle = {
     makeAction: <T>(actionType: string): Action<T> => {
