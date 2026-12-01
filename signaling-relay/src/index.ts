@@ -27,21 +27,22 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url)
 
-    // Health check
-    if (url.pathname === '/') {
+    // WebSocket upgrade MUST be checked first — trystero connects to /
+    // with Upgrade: websocket, and the health check must not intercept it.
+    if (request.headers.get('Upgrade') === 'websocket') {
+      // Route all connections to a single Durable Object instance.
+      // The DO handles topic-based pub/sub internally.
+      const id = env.SIGNALING_ROOM.idFromName('global')
+      const stub = env.SIGNALING_ROOM.get(id)
+      return stub.fetch(request)
+    }
+
+    // Health check (only for non-WebSocket requests)
+    if (url.pathname === '/' || url.pathname === '/health') {
       return new Response('trans-any signaling relay ✅', { status: 200 })
     }
 
-    // Only accept WebSocket upgrades
-    if (request.headers.get('Upgrade') !== 'websocket') {
-      return new Response('Expected WebSocket upgrade', { status: 426 })
-    }
-
-    // Route all connections to a single Durable Object instance.
-    // The DO handles topic-based pub/sub internally.
-    const id = env.SIGNALING_ROOM.idFromName('global')
-    const stub = env.SIGNALING_ROOM.get(id)
-    return stub.fetch(request)
+    return new Response('Expected WebSocket upgrade', { status: 426 })
   },
 }
 
