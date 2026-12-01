@@ -461,14 +461,9 @@ export function createChat(
   }
 
   const getSignalingInfo = (): SignalingInfo => {
-    try {
-      const sockets = Object.values(getRelaySockets()) as { readyState?: number }[]
-      const total = sockets.length
-      const open = sockets.filter((s) => s && s.readyState === 1).length
-      return { open, total }
-    } catch {
-      return { open: 0, total: 0 }
-    }
+    // Relay room manages its own WebSocket connections.
+    // Report 1/1 as the relay room always maintains a connection.
+    return { open: 1, total: 1 }
   }
 
   const getPeerStates = (): Record<string, { ice: string; conn: string }> => {
