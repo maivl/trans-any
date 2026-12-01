@@ -136,15 +136,20 @@ const STUN_SERVERS = [
   { urls: 'stun:stun.cloudflare.com:3478' },
 ]
 
-// TURN support removed — files travel via IPFS gateways (encrypted), text via
-// the WebRTC data channel. For cross-network NAT traversal, add a TURN server
-// to STUN_SERVERS and pass it through rtcConfig.
+// TURN server for cross-network NAT traversal (symmetric NAT, strict firewall)
+const TURN_SERVERS: RTCIceServer[] = [
+  {
+    urls: ['turn:124.70.163.70:3478', 'turn:124.70.163.70:3478?transport=tcp'],
+    username: 'fybeam',
+    credential: 'fybeam2026',
+  },
+]
 
-/** Build the RTCConfiguration with STUN servers. */
+/** Build the RTCConfiguration with STUN + TURN servers. */
 function buildRtcConfig(): RTCConfiguration {
-  log.info('ice', 'ICE servers (STUN)', { stun: STUN_SERVERS.length })
+  log.info('ice', 'ICE servers', { stun: STUN_SERVERS.length, turn: TURN_SERVERS.length })
   return {
-    iceServers: [...STUN_SERVERS],
+    iceServers: [...STUN_SERVERS, ...TURN_SERVERS],
     iceTransportPolicy: 'all',
   }
 }
