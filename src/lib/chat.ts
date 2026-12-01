@@ -101,13 +101,29 @@ export function loadSettings(): SavedSettings {
     if (raw) {
       const parsed = JSON.parse(raw)
       const gateways = parsed.gateways?.length ? parsed.gateways : DEFAULT_GATEWAY_URLS
-      const relays = parsed.relays?.length ? parsed.relays : DEFAULT_RELAY_URLS
-      return {
+      let relays = parsed.relays?.length ? parsed.relays : DEFAULT_RELAY_URLS
+
+      // Migrate: replace old workers.dev relay URLs (DNS-polluted) with the
+      // custom domain. This fixes stale localStorage from earlier versions.
+      relays = relays.map((url: string) =>
+        url.includes('workers.dev') ? DEFAULT_RELAY_URLS[0] : url
+      )
+      // Deduplicate after migration
+      relays = [...new Set(relays)]
+
+      const settings = {
         gateways,
         relays,
         firstGateway: parsed.firstGateway || gateways[0] || '',
-        firstRelay: parsed.firstRelay || relays[0] || '',
+        firstRelay: relays[0] || '',
       }
+
+      // Persist the migrated settings so we don't re-migrate every load
+      if (JSON.stringify(parsed) !== JSON.stringify(settings)) {
+        try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)) } catch {}
+      }
+
+      return settings
     }
   } catch { /* ignore */ }
   return {
