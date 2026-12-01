@@ -3,22 +3,16 @@ export interface PeerInfo {
   name: string
   color: string
   joinedAt: number
-  media?: 'audio' | 'video' | 'none'
 }
 
 export interface FileMeta {
-  cid: string
+  id: string
   name: string
   size: number
   mime: string
 }
 
-export type MessageKind = 'text' | 'file' | 'system' | 'settings'
-
-export interface SettingsData {
-  gateways: string[]
-  relays: string[]
-}
+export type MessageKind = 'text' | 'file' | 'system'
 
 export interface ChatMessage {
   id: string
@@ -28,7 +22,6 @@ export interface ChatMessage {
   kind: MessageKind
   text?: string
   file?: FileMeta
-  settings?: SettingsData
   time: number
   self?: boolean
 }
@@ -40,10 +33,6 @@ export interface Profile {
   roomName: string
 }
 
-export type CallState = 'idle' | 'audio' | 'video'
-
-export type IpfsStatus = 'init' | 'ready' | 'error'
-
 export type ConnStatus = 'disconnected' | 'connecting' | 'handshaking' | 'connected'
 
 export type Tab = 'files' | 'chat'
@@ -52,11 +41,9 @@ export interface Toast {
   id: string
   text: string
   kind: 'info' | 'success' | 'error'
-  /** How many identical messages have been merged. */
   count: number
 }
 
-/** A file transfer shown in the sidebar TRANSFERS section. */
 export interface Transfer {
   id: string
   name: string
@@ -68,10 +55,9 @@ export interface Transfer {
   time: number
 }
 
-/** A received file shown in the sidebar RECEIVED section. */
 export interface ReceivedFile {
   id: string
-  cid: string
+  fileId: string
   name: string
   size: number
   mime: string
@@ -79,7 +65,6 @@ export interface ReceivedFile {
   time: number
 }
 
-/** Wire payload for the unified `msg` action. */
 export interface WireMessage {
   id: string
   name: string
@@ -90,14 +75,15 @@ export interface WireMessage {
   time: number
 }
 
-/** Wire payload for the `media` action. */
-export interface WireMedia {
-  event: 'start' | 'end'
-  kind: 'audio' | 'video'
-}
-
-/** Wire payload for the `profile` action. */
 export interface WireProfile {
   name: string
   color: string
+}
+
+/** WebSocket 文件分片数据 */
+export interface FileChunk {
+  fileId: string
+  index: number
+  total: number
+  data: string
 }

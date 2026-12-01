@@ -1,7 +1,7 @@
 import { Show } from 'solid-js'
 import { approvalState } from '../store'
 
-/** Full-screen overlay shown to joiners until the creator approves/denies. */
+/** 加入者等待审批的全屏遮罩 */
 export default function ApprovalOverlay(props: { room: string }) {
   return (
     <Show when={approvalState() !== 'approved'}>
@@ -16,11 +16,11 @@ export default function ApprovalOverlay(props: { room: string }) {
                     <path d="M12 2a10 10 0 1 0 10 10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
                   </svg>
                 </div>
-                <h2 class="text-base font-semibold text-zinc-900">Waiting for approval</h2>
+                <h2 class="text-base font-semibold text-zinc-900">等待审批</h2>
                 <p class="mt-1.5 text-sm text-zinc-500">
-                  The room creator needs to approve your join request. This appears automatically once they're online.
+                  房间创建者需要批准你的加入请求。对方上线后会自动显示。
                 </p>
-                <p class="mt-3 font-mono text-xs text-zinc-400">room / {props.room}</p>
+                <p class="mt-3 font-mono text-xs text-zinc-400">房间 / {props.room}</p>
               </>
             }
           >
@@ -29,8 +29,8 @@ export default function ApprovalOverlay(props: { room: string }) {
                 <path d="M18 6 6 18M6 6l12 12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
               </svg>
             </div>
-            <h2 class="text-base font-semibold text-zinc-900">Join request denied</h2>
-            <p class="mt-1.5 text-sm text-zinc-500">The creator denied your request. Returning home…</p>
+            <h2 class="text-base font-semibold text-zinc-900">加入请求被拒绝</h2>
+            <p class="mt-1.5 text-sm text-zinc-500">创建者拒绝了你的请求，正在返回首页…</p>
           </Show>
         </div>
       </div>

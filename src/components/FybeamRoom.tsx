@@ -1,12 +1,10 @@
-import { Show, createSignal, createEffect, onCleanup } from 'solid-js'
+import { Show, createSignal, onCleanup } from 'solid-js'
 import { customElement, noShadowDOM } from 'solid-element'
 import type { Profile } from '../types'
 import { buildShareUrl, renderQrDataUrl } from '../lib/qr'
-import { subscribeDebug, clearDebugLog, type DebugEntry } from '../lib/debug'
 import {
-  signaling, waitingLong, connStatus, ipfsStatus, messages, remoteStreams, transfers, received,
+  signaling, waitingLong, connStatus, messages, transfers, received,
   peers, pushToast, approvalState, pendingRequests,
-  localStream, callState, micEnabled, camEnabled,
 } from '../store'
 import { useRoom } from '../lib/useRoom'
 import Sidebar from './Sidebar'
@@ -14,11 +12,7 @@ import ChatPane from './ChatPane'
 import Toaster from './Toaster'
 import ApprovalOverlay from './ApprovalOverlay'
 
-/**
- * <fybeam-room> — the whole chat experience as a single Web Component.
- * Layout: desktop sidebar + main (chat/files), mobile header + bottom tabs,
- * toasts, joiner approval overlay. All orchestration lives in useRoom.
- */
+/** <fybeam-room> — 整个聊天体验的 Web Component */
 function FybeamRoom(props: { room: string; name: string; color: string; roomName: string; role: string }) {
   noShadowDOM()
   const isCreator = () => props.role === 'creator'
@@ -29,15 +23,10 @@ function FybeamRoom(props: { room: string; name: string; color: string; roomName
     roomName: props.roomName,
   })
 
-  const [showDebug, setShowDebug] = createSignal(false)
-  const [debugEntries, setDebugEntries] = createSignal<DebugEntry[]>([])
   const [copiedLink, setCopiedLink] = createSignal(false)
   const [showMobileSidebar, setShowMobileSidebar] = createSignal(false)
 
   const room = useRoom(profile, isCreator)
-
-  // Subscribe debug buffer for the debug panel.
-  onCleanup(subscribeDebug((entries) => setDebugEntries(entries.slice(-200))))
 
   const shareUrl = () => buildShareUrl(props.room)
 
@@ -47,7 +36,7 @@ function FybeamRoom(props: { room: string; name: string; color: string; roomName
       setCopiedLink(true)
       setTimeout(() => setCopiedLink(false), 1500)
     } catch {
-      pushToast('Could not copy link', 'error')
+      pushToast('复制失败', 'error')
     }
   }
   const downloadQr = async () => {
@@ -60,28 +49,18 @@ function FybeamRoom(props: { room: string; name: string; color: string; roomName
       a.click()
       a.remove()
     } catch {
-      pushToast('Could not save QR', 'error')
+      pushToast('保存二维码失败', 'error')
     }
   }
 
   const statusInfo = () => {
     const s = connStatus()
-    if (s === 'connected') return { label: 'Connected', dot: 'bg-emerald-500', text: 'text-emerald-600' }
-    if (s === 'handshaking') return { label: 'Connecting…', dot: 'bg-sky-500', text: 'text-sky-600' }
-    if (s === 'connecting') return { label: 'Waiting', dot: 'bg-amber-500', text: 'text-amber-600' }
-    return { label: 'Disconnected', dot: 'bg-rose-500', text: 'text-rose-600' }
-  }
-  const ipfsLabel = () =>
-    ipfsStatus() === 'ready' ? 'IPFS ready' : ipfsStatus() === 'init' ? 'IPFS starting…' : 'IPFS error'
-  const peerStates = () => {
-    try {
-      return room.controller()?.getPeerStates() ?? {}
-    } catch {
-      return {}
-    }
+    if (s === 'connected') return { label: '已连接', dot: 'bg-emerald-500', text: 'text-emerald-600' }
+    if (s === 'handshaking') return { label: '连接中…', dot: 'bg-sky-500', text: 'text-sky-600' }
+    if (s === 'connecting') return { label: '等待中', dot: 'bg-amber-500', text: 'text-amber-600' }
+    return { label: '已断开', dot: 'bg-rose-500', text: 'text-rose-600' }
   }
 
-  // Shared sidebar props (used by both desktop sidebar and mobile dialog).
   const sidebarProps = {
     get room() { return props.room },
     get roomName() { return props.roomName },
@@ -97,11 +76,8 @@ function FybeamRoom(props: { room: string; name: string; color: string; roomName
     get waitingLong() { return waitingLong() },
     get connStatus() { return connStatus() },
     get peerList() { return Object.values(peers()) },
-    get peerStates() { return peerStates() },
-    get ipfsLabel() { return ipfsLabel() },
-    get ipfsStatus() { return ipfsStatus() },
     get transfers() { return transfers() },
-    get received() { return received().filter((f) => f.cid) },
+    get received() { return received().filter((f) => f.fileId) },
     onLeave: () => { setShowMobileSidebar(false); room.leave() },
     get pendingRequests() { return pendingRequests() },
     onApprove: room.approveJoiner,
@@ -110,20 +86,20 @@ function FybeamRoom(props: { room: string; name: string; color: string; roomName
 
   return (
     <div class="flex h-full w-full bg-zinc-50 text-zinc-900">
-      {/* Desktop sidebar (md+) */}
+      {/* 桌面侧边栏 */}
       <aside class="hidden h-full w-64 shrink-0 flex-col border-r border-zinc-200 bg-white md:flex md:w-72">
         <Sidebar {...sidebarProps} />
       </aside>
 
       <main class="flex min-w-0 flex-1 flex-col">
-        {/* Mobile top header (with menu button to open sidebar as a dialog) */}
+        {/* 移动端顶栏 */}
         <header class="flex items-center justify-between border-b border-zinc-200 bg-white px-4 py-3 md:hidden">
           <div class="flex items-center gap-2.5">
             <button
               type="button"
               onClick={() => setShowMobileSidebar(true)}
               class="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-600 hover:bg-zinc-100"
-              title="Open menu"
+              title="打开菜单"
             >
               <svg viewBox="0 0 24 24" fill="none" class="h-5 w-5">
                 <path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
@@ -131,7 +107,7 @@ function FybeamRoom(props: { room: string; name: string; color: string; roomName
             </button>
             <div class="leading-tight">
               <div class="text-sm font-semibold">{props.roomName}</div>
-              <div class="font-mono text-[10px] text-zinc-400">room / {props.room}</div>
+              <div class="font-mono text-[10px] text-zinc-400">房间 / {props.room}</div>
             </div>
           </div>
           <div class="flex items-center gap-2">
@@ -140,7 +116,7 @@ function FybeamRoom(props: { room: string; name: string; color: string; roomName
               {statusInfo().label}
             </span>
             <button type="button" onClick={room.leave} class="rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-50">
-              Leave
+              离开
             </button>
           </div>
         </header>
@@ -148,31 +124,23 @@ function FybeamRoom(props: { room: string; name: string; color: string; roomName
         <div class="flex min-h-0 flex-1 flex-col">
           <ChatPane
             name={props.name} color={props.color}
-            messages={messages()} localStream={localStream()} remoteStreams={remoteStreams()} peers={peers()}
-            callState={callState()} micEnabled={micEnabled()} camEnabled={camEnabled()}
-            onStartAudio={() => room.startCall('audio')} onStartVideo={() => room.startCall('video')}
-            onEndCall={() => room.endCall(false)} onToggleMic={room.toggleMic} onToggleCam={room.toggleCam}
-            onSendText={room.handleSendText} onSendFile={room.handleSendFile} onDownload={room.handleDownload} onPin={room.handlePin} onSendSettings={room.handleSendSettings}
-            setShowDebug={setShowDebug} showDebug={showDebug()}
-            debugEntries={debugEntries()} onClearDebug={() => clearDebugLog()}
-            ipfsReady={ipfsStatus() === 'ready'}
-            received={received().filter((f) => f.cid)}
+            messages={messages()} peers={peers()}
+            onSendText={room.handleSendText} onSendFile={room.handleSendFile} onDownload={room.handleDownload}
+            received={received().filter((f) => f.fileId)}
           />
         </div>
       </main>
 
-      {/* Mobile sidebar dialog (slide-in from left) */}
+      {/* 移动端侧边栏弹窗 */}
       <Show when={showMobileSidebar()}>
         <div class="fixed inset-0 z-50 md:hidden">
-          {/* Backdrop */}
           <div
             class="absolute inset-0 bg-black/40"
             onClick={() => setShowMobileSidebar(false)}
           />
-          {/* Panel */}
           <div class="absolute left-0 top-0 flex h-full w-72 max-w-[85vw] flex-col bg-white shadow-xl">
             <div class="flex items-center justify-between border-b border-zinc-200 px-4 py-3">
-              <span class="text-sm font-semibold">Room info</span>
+              <span class="text-sm font-semibold">房间信息</span>
               <button
                 type="button"
                 onClick={() => setShowMobileSidebar(false)}
@@ -198,7 +166,6 @@ function FybeamRoom(props: { room: string; name: string; color: string; roomName
   )
 }
 
-// Register the Web Component.
 customElement('fybeam-room', {
   room: '',
   name: '',

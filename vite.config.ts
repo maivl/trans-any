@@ -1,22 +1,14 @@
 import { defineConfig } from 'vite'
 import solid from 'vite-plugin-solid'
 import tailwindcss from '@tailwindcss/vite'
-import { nodePolyfills } from 'vite-plugin-node-polyfills'
 
-// Vite + SolidJS. Components are exposed as Web Components (custom elements)
-// via Solid's `customElement` renderer.
+// Vite + SolidJS。组件通过 Solid 的 customElement 渲染器暴露为 Web Component。
 export default defineConfig({
   base: '/',
-  // SPA mode: deep links like /room/<code> and /room/join/<code> fall back to
-  // index.html so the client router can handle them.
   appType: 'spa',
   plugins: [
     solid(),
     tailwindcss(),
-    nodePolyfills({
-      globals: { Buffer: true, global: true, process: true },
-      exclude: ['fs', 'path', 'crypto', 'os', 'child_process'],
-    }),
   ],
   server: {
     host: true,

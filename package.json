@@ -1,9 +1,9 @@
 {
   "name": "trans-any",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "fybeam — P2P file sharing & chat over WebRTC + IPFS (Vite + SolidJS as Web Components).",
+  "description": "fybeam — P2P 文件分享 & 聊天 (WebSocket 中继 + 端到端加密)",
   "scripts": {
     "dev": "vite build && vite preview --port 3000 --host --strictPort 2>&1 | tee dev.log",
     "build": "vite build",
@@ -11,15 +11,10 @@
     "lint": "eslint ."
   },
   "dependencies": {
-    "@helia/unixfs": "^4",
-    "@trystero-p2p/torrent": "^0.25.3",
     "@trystero-p2p/ws-relay": "^0.25.4",
-    "helia": "^5",
-    "multiformats": "^14.0.4",
     "qrcode": "^1.5.4",
     "solid-element": "^1.9.2",
-    "solid-js": "^1.9.14",
-    "trystero": "^0.25.3"
+    "solid-js": "^1.9.14"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.2",
@@ -28,7 +23,6 @@
     "tailwindcss": "^4.3.2",
     "typescript": "^7.0.2",
     "vite": "^8.1.4",
-    "vite-plugin-node-polyfills": "^0.28.0",
     "vite-plugin-solid": "^2.11.12"
   }
 }

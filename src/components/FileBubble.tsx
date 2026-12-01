@@ -1,5 +1,5 @@
 import { createSignal, Show } from 'solid-js'
-import { formatBytes, shortCid, gatewayUrl, fileIconKey } from '../lib/utils'
+import { formatBytes, fileIconKey } from '../lib/utils'
 import type { FileMeta } from '../types'
 import { Icon, type IconKey } from './icons'
 
@@ -9,29 +9,15 @@ export default function FileBubble(props: {
   file: FileMeta
   self: boolean
   from: string
-  onDownload: (cid: string, name: string, size: number, from: string) => void
-  onPin: (cid: string, name: string) => void
+  onDownload: (fileId: string, name: string, size: number, from: string) => void
 }) {
-  const [pinState, setPinState] = createSignal<ActionState>('idle')
   const [dlState, setDlState] = createSignal<ActionState>('idle')
-
-  const handlePin = async () => {
-    if (pinState() === 'loading') return
-    setPinState('loading')
-    try {
-      await props.onPin(props.file.cid, props.file.name)
-      setPinState('success')
-    } catch {
-      setPinState('error')
-    }
-    setTimeout(() => setPinState('idle'), 3000)
-  }
 
   const handleDownload = async () => {
     if (dlState() === 'loading') return
     setDlState('loading')
     try {
-      await props.onDownload(props.file.cid, props.file.name, props.file.size, props.from)
+      await props.onDownload(props.file.id, props.file.name, props.file.size, props.from)
       setDlState('success')
     } catch {
       setDlState('error')
@@ -56,74 +42,37 @@ export default function FileBubble(props: {
           <div class="flex items-center gap-1.5 text-[11px] text-zinc-400">
             <span class="font-medium">{formatBytes(props.file.size)}</span>
             <span>·</span>
-            <span class="truncate">{props.file.mime || 'file'}</span>
+            <span class="truncate">{props.file.mime || '文件'}</span>
           </div>
         </div>
       </div>
-      <div class="mt-2 flex items-center justify-between gap-2 border-t border-current/10 pt-2">
-        <span class="font-mono text-[10px] text-zinc-400">{shortCid(props.file.cid)}</span>
-        <div class="flex items-center gap-2">
-          <a
-            href={gatewayUrl(props.file.cid)}
-            target="_blank"
-            rel="noreferrer"
-            class="text-[10px] underline-offset-2 hover:underline text-zinc-300"
-          >
-            gateway ↗
-          </a>
-          <ActionButton
-            state={pinState()}
-            onClick={handlePin}
-            title="Pin to IPFS network"
-            idleIcon={<svg viewBox="0 0 24 24" fill="none" class="h-4 w-4"><path d="M12 17v5M9 10.76V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v4.76a2 2 0 0 0 .5 1.32L18 15H6l2.5-2.92a2 2 0 0 0 .5-1.32Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>}
-          />
-          <ActionButton
-            state={dlState()}
-            onClick={handleDownload}
-            title="Download"
-            idleIcon={<Icon name="download" class="h-4 w-4" />}
-          />
-        </div>
+      <div class="mt-2 flex items-center justify-end gap-2 border-t border-current/10 pt-2">
+        <button
+          type="button"
+          onClick={handleDownload}
+          title="下载"
+          class={`flex h-7 w-7 items-center justify-center rounded-lg transition active:scale-90 ${
+            dlState() === 'loading' ? 'text-zinc-400' :
+            dlState() === 'success' ? 'text-emerald-500' :
+            dlState() === 'error' ? 'text-rose-500' : 'text-amber-400'
+          }`}
+        >
+          <Show when={dlState() === 'loading'}>
+            <svg viewBox="0 0 24 24" fill="none" class="h-4 w-4 animate-spin">
+              <path d="M12 2a10 10 0 1 0 10 10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+            </svg>
+          </Show>
+          <Show when={dlState() === 'success'}>
+            <Icon name="check" class="h-4 w-4" />
+          </Show>
+          <Show when={dlState() === 'error'}>
+            <Icon name="warn" class="h-4 w-4" />
+          </Show>
+          <Show when={dlState() === 'idle'}>
+            <Icon name="download" class="h-4 w-4" />
+          </Show>
+        </button>
       </div>
     </div>
-  )
-}
-
-function ActionButton(props: {
-  state: ActionState
-  onClick: () => void
-  title: string
-  idleIcon: any
-}) {
-  const colorClass = () => {
-    switch (props.state) {
-      case 'loading': return 'text-zinc-400'
-      case 'success': return 'text-emerald-500'
-      case 'error': return 'text-rose-500'
-      default: return 'text-amber-400'
-    }
-  }
-  return (
-    <button
-      type="button"
-      onClick={props.onClick}
-      title={props.title}
-      class={`flex h-7 w-7 items-center justify-center rounded-lg transition active:scale-90 ${colorClass()}`}
-    >
-      <Show when={props.state === 'loading'}>
-        <svg viewBox="0 0 24 24" fill="none" class="h-4 w-4 animate-spin">
-          <path d="M12 2a10 10 0 1 0 10 10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
-        </svg>
-      </Show>
-      <Show when={props.state === 'success'}>
-        <Icon name="check" class="h-4 w-4" />
-      </Show>
-      <Show when={props.state === 'error'}>
-        <Icon name="warn" class="h-4 w-4" />
-      </Show>
-      <Show when={props.state === 'idle'}>
-        {props.idleIcon}
-      </Show>
-    </button>
   )
 }

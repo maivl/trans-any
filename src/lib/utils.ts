@@ -1,6 +1,4 @@
-/** Small utility helpers shared across the app. */
-
-import { loadSettings } from './chat'
+/** 通用工具函数 */
 
 const PALETTE = [
   '#0ea5e9', '#f43f5e', '#f59e0b', '#8b5cf6', '#10b981',
@@ -8,21 +6,20 @@ const PALETTE = [
 ]
 
 const ROOM_WORDS_A = [
-  'Forest', 'Ocean', 'Amber', 'Crimson', 'Velvet', 'Northern', 'Quiet', 'Silver',
-  'Lunar', 'Ember', 'Cobalt', 'Golden', 'Hidden', 'Distant', 'Bright', 'Still',
-  'Wild', 'Coral', 'Onyx', 'Aurora',
+  '森林', '海洋', '琥珀', '绯红', '丝绒', '北境', '静谧', '银光',
+  '月华', '星火', '钴蓝', '金黄', '隐秘', '远方', '明亮', '寂静',
+  '旷野', '珊瑚', '玄黑', '极光',
 ]
 const ROOM_WORDS_B = [
-  'Star', 'Tide', 'Grove', 'Meadow', 'Echo', 'Spark', 'Drift', 'Hollow',
-  'Frost', 'Glow', 'Pine', 'Cedar', 'Wave', 'Peak', 'Field', 'Reef',
-  'Lark', 'Bay', 'Mist', 'Shore',
+  '星辰', '潮汐', '林间', '草原', '回声', '火花', '漂流', '幽谷',
+  '霜雪', '微光', '松柏', '杉木', '波浪', '山峰', '原野', '珊瑚礁',
+  '云雀', '海湾', '薄雾', '彼岸',
 ]
 
-/** A pool of friendly random display names. */
 const NAME_POOL = [
-  'Falcon', 'Maple', 'Nova', 'River', 'Sage', 'Wren', 'Onyx', 'Lumen',
-  'Pixel', 'Quartz', 'Indigo', 'Hazel', 'Cobalt', 'Juniper', 'Echo', 'Vesper',
-  'Atlas', 'Briar', 'Cedar', 'Dune', 'Fern', 'Glint', 'Haven', 'Iris',
+  '猎鹰', '枫叶', '新星', '河流', '智者', '鹪鹩', '玄石', '流光',
+  '像素', '石英', '靛蓝', '榛果', '钴蓝', '杜松', '回音', '长庚',
+  ' atlas', '荆棘', '杉木', '沙丘', '蕨叶', '闪光', '港湾', '鸢尾',
 ]
 
 export function randomId(): string {
@@ -41,21 +38,18 @@ export function randomRoomCode(): string {
   return out
 }
 
-/** A poetic two-word room name, e.g. "Forest Star". */
 export function randomRoomName(): string {
   const a = ROOM_WORDS_A[Math.floor(Math.random() * ROOM_WORDS_A.length)]
   const b = ROOM_WORDS_B[Math.floor(Math.random() * ROOM_WORDS_B.length)]
-  return `${a} ${b}`
+  return `${a}${b}`
 }
 
-/** A random friendly display name, optionally suffixed to reduce collisions. */
 export function randomName(): string {
   const base = NAME_POOL[Math.floor(Math.random() * NAME_POOL.length)]
   const suffix = Math.floor(Math.random() * 90 + 10)
   return `${base}${suffix}`
 }
 
-/** Deterministic color for a given id. */
 export function colorFromId(id: string): string {
   let h = 0
   for (let i = 0; i < id.length; i++) {
@@ -90,19 +84,6 @@ export function formatTime(ts: number): string {
   return `${hh}:${mm}`
 }
 
-export function shortCid(cid: string): string {
-  if (cid.length <= 14) return cid
-  return `${cid.slice(0, 6)}…${cid.slice(-4)}`
-}
-
-export function gatewayUrl(cid: string): string {
-  const settings = loadSettings()
-  const first = settings.firstGateway || settings.gateways[0] || 'https://dweb.link/ipfs/'
-  const base = first.endsWith('/') ? first : first + '/'
-  return base + cid
-}
-
-/** Map a MIME type to an icon key (used by the Icon component). */
 export function fileIconKey(mime: string): string {
   if (mime.startsWith('image/')) return 'image'
   if (mime.startsWith('video/')) return 'film'

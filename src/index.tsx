@@ -1,20 +1,11 @@
 /**
- * Entry point — path-based routing.
+ * 入口 — 基于路径的路由
  *
- * • `/`            → create a new room: generate random room code, redirect to
- *                    `/room/<code>` (the creator flow).
- * • `/room/<code>` → creator (host) of the room. Generates a random name,
- *                    joins, shows the share link + QR, and can approve/deny
- *                    join requests.
- * • `/room/join/<code>` → joiner. Generates a random name, requests to join,
- *                    waits for creator approval, then enters the room.
- *                    (No QR is shown for joiners.)
- *
- * The whole chat UI is rendered by the <fybeam-room> Web Component (Solid
- * customElement). Props are passed as HTML attributes; events via listeners.
+ * • `/`            → 创建新房间：生成随机房间号，跳转到 /room/<code>
+ * • `/room/<code>` → 创建者（房主），生成随机昵称，加入，显示分享链接+二维码
+ * • `/room/join/<code>` → 加入者，生成随机昵称，请求加入，等待审批
  */
 import './styles/index.css'
-// Importing the component module registers <fybeam-room> as a custom element.
 import './components/FybeamRoom'
 import { randomRoomCode, randomRoomName, randomName, colorFromId, randomId } from './lib/utils'
 import { log } from './lib/debug'
@@ -22,11 +13,9 @@ import { log } from './lib/debug'
 type Role = 'creator' | 'joiner'
 
 function parseRoute(): { role: Role; room: string } | null {
-  const path = window.location.pathname.replace(/\/+$/, '') // trim trailing /
-  // /room/join/<code>
+  const path = window.location.pathname.replace(/\/+$/, '')
   const joinMatch = path.match(/^\/room\/join\/([a-z0-9]+)$/i)
   if (joinMatch) return { role: 'joiner', room: joinMatch[1].toLowerCase() }
-  // /room/<code>
   const createMatch = path.match(/^\/room\/([a-z0-9]+)$/i)
   if (createMatch) return { role: 'creator', room: createMatch[1].toLowerCase() }
   return null
@@ -38,10 +27,9 @@ function main() {
 
   let route = parseRoute()
 
-  // `/` (or any unmatched path) → create a new room and redirect to /room/<code>
   if (!route) {
     const room = randomRoomCode()
-    log.info('boot', 'creating new room, redirecting', { room })
+    log.info('boot', '创建新房间，跳转', { room })
     window.history.replaceState({}, '', `/room/${room}`)
     route = { role: 'creator', room }
   }
@@ -50,20 +38,17 @@ function main() {
   const name = randomName()
   const color = colorFromId(randomId())
   const roomName = randomRoomName()
-  const isCreator = role === 'creator'
 
-  log.info('boot', 'starting', { room, name, role, url: location.href })
+  log.info('boot', '启动', { room, name, role, url: location.href })
 
-  // Mount the <fybeam-room> Web Component with props as attributes.
   const el = document.createElement('fybeam-room')
   el.setAttribute('room', room)
   el.setAttribute('name', name)
   el.setAttribute('color', color)
   el.setAttribute('room-name', roomName)
-  el.setAttribute('role', role) // 'creator' | 'joiner'
-  // `leave` event handler — return to home (which creates a new room).
+  el.setAttribute('role', role)
   el.addEventListener('leave', () => {
-    log.info('boot', 'leave requested')
+    log.info('boot', '离开房间')
     window.location.href = '/'
   })
   root.appendChild(el)
