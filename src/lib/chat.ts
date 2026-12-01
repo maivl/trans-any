@@ -1,10 +1,10 @@
-import { joinRoom, getRelaySockets } from '@trystero-p2p/ws-relay'
+import { joinRelayRoom } from './relay-room'
 import type { PeerInfo, ChatMessage, WireMessage, WireMedia, WireProfile, Profile } from '../types'
 import { colorFromId, randomId } from './utils'
 import { log } from './debug'
 import { encryptText, decryptText, encryptBytes, decryptBytes, type CryptoKeyLike } from './crypto'
 
-type RoomHandle = ReturnType<typeof joinRoom>
+type RoomHandle = ReturnType<typeof joinRelayRoom>
 
 export interface SignalingInfo {
   open: number
@@ -164,9 +164,8 @@ export function createChat(
   const settings = loadSettings()
   const config = {
     appId: APP_ID,
-    rtcConfig: buildRtcConfig(),
     relayConfig: { urls: settings.relays },
-  } as Record<string, unknown>
+  }
 
   log.info('chat', 'joining room', { room: profile.room, name: profile.name, relays: settings.relays.length })
 
@@ -175,17 +174,16 @@ export function createChat(
   // when the handshake/ICE fails — this is the key signal for "why no pairing".
   const callbacks = {
     onPeerHandshake: (peerId: string) => {
-      log.ok('handshake', 'peer discovered via signaling (starting WebRTC)', { peerId })
+      log.ok('handshake', 'peer discovered via relay', { peerId })
       handlers.onPeerHandshake?.(peerId)
     },
-    onJoinError: (details: { error: string; appId: string; roomId: string; peerId: string }) => {
-      log.error('handshake', 'JOIN ERROR (ICE/handshake failed)', details)
+    onJoinError: (details: { error: string; peerId: string }) => {
+      log.error('handshake', 'JOIN ERROR', details)
       handlers.onJoinError?.({ error: details.error, peerId: details.peerId })
     },
-    handshakeTimeoutMs: 30000,
   }
 
-  const room = joinRoom(config as never, profile.room, callbacks as never)
+  const room = joinRelayRoom(config, profile.room, callbacks)
 
   // Trystero v0.25: makeAction returns an object with `.send` and `.onMessage`.
   const profileAction = room.makeAction<WireProfile>('profile')
@@ -202,22 +200,8 @@ export function createChat(
   // File-bytes request: receiver → sender (ask for file bytes over WebRTC).
   const fileReqAction = room.makeAction<{ cid: string }>('file-request')
 
-  // Watch relay sockets come online (signaling transport readiness).
-  try {
-    const sockets = getRelaySockets() as Record<string, { readyState?: number; addEventListener?: (e: string, cb: () => void) => void }>
-    Object.entries(sockets).forEach(([url, sock]) => {
-      const check = () => {
-        const open = sock.readyState === 1
-        log.info('relay', open ? 'connected' : 'state', { url, readyState: sock.readyState })
-      }
-      check()
-      sock.addEventListener?.('open', () => log.ok('relay', 'connected', { url }))
-      sock.addEventListener?.('error', () => log.error('relay', 'error', { url }))
-      sock.addEventListener?.('close', () => log.warn('relay', 'closed', { url }))
-    })
-  } catch (e) {
-    log.warn('relay', 'could not introspect sockets', e)
-  }
+  // Relay room handles its own WebSocket connections.
+  log.info('relay', 'using WebSocket relay room (no WebRTC)')
 
   const announceProfile = (to?: string) => {
     log.info('profile', 'announce', to ? { to } : 'broadcast')
