@@ -74,7 +74,7 @@ const APP_ID = 'zai-trystero-p2p-chat-v1'
 // Cloudflare Durable Object signaling relay.
 // Replace with your deployed Worker URL after `wrangler deploy`.
 export const DEFAULT_RELAY_URLS = [
-  'wss://trans-any-signaling.fynut.workers.dev',
+  'wss://signaling.fynut.com',
 ]
 
 export const DEFAULT_GATEWAY_URLS = [

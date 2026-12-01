@@ -2,6 +2,11 @@ name = "trans-any-signaling"
 main = "src/index.ts"
 compatibility_date = "2025-01-01"
 
+# Custom domain — auto-creates DNS record, bypasses DNS-polluted workers.dev
+routes = [
+  { pattern = "signaling.fynut.com", custom_domain = true }
+]
+
 # Durable Object binding
 [[durable_objects.bindings]]
 name = "SIGNALING_ROOM"
