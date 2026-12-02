@@ -54,13 +54,11 @@ export function loadSettings(): SavedSettings {
     const raw = localStorage.getItem(SETTINGS_KEY)
     if (raw) {
       const parsed = JSON.parse(raw)
-      let relays = parsed.relays?.length ? parsed.relays : DEFAULT_RELAY_URLS
-      // 迁移：替换被污染的 workers.dev 地址
-      relays = relays.map((url: string) =>
-        url.includes('workers.dev') ? DEFAULT_RELAY_URLS[0] : url
-      )
-      relays = [...new Set(relays)]
-      const settings = { relays }
+      const stored: string[] = Array.isArray(parsed.relays) ? parsed.relays : []
+      // 白名单：只保留当前协议支持的中继，其余历史残留（旧 workers.dev、
+      // Nostr relay 等）一律丢弃，否则会连到不通的地址导致"线上连不上"
+      const relays = stored.filter((url) => DEFAULT_RELAY_URLS.includes(url))
+      const settings = { relays: relays.length ? [...new Set(relays)] : DEFAULT_RELAY_URLS }
       if (JSON.stringify(parsed) !== JSON.stringify(settings)) {
         try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)) } catch {}
       }
