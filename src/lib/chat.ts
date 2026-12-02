@@ -160,16 +160,16 @@ export function createChat(
     handlers.onPeerLeave(peerId)
   }
 
-  profileAction.onMessage = (data, context) => {
+  profileAction.onMessage = (data, peerId) => {
     handlers.onProfile({
-      id: context.peerId,
+      id: peerId,
       name: data.name || '匿名',
-      color: data.color || colorFromId(context.peerId),
+      color: data.color || colorFromId(peerId),
       joinedAt: Date.now(),
     })
   }
 
-  msgAction.onMessage = async (data, context) => {
+  msgAction.onMessage = async (data, peerId) => {
     let text = data.text
     let file = data.file
     if (roomKey()) {
@@ -185,7 +185,7 @@ export function createChat(
     }
     handlers.onMessage({
       id: data.id,
-      peerId: context.peerId,
+      peerId,
       name: data.name,
       color: data.color,
       kind: data.kind,
@@ -195,23 +195,23 @@ export function createChat(
     })
   }
 
-  keyAction.onMessage = (data, context) => {
-    log.ok('crypto', '收到房间密钥', { from: context.peerId })
-    handlers.onRoomKey?.(context.peerId, data.key)
+  keyAction.onMessage = (data, peerId) => {
+    log.ok('crypto', '收到房间密钥', { from: peerId })
+    handlers.onRoomKey?.(peerId, data.key)
   }
 
-  fileChunkAction.onMessage = (data, context) => {
-    handlers.onFileChunk?.(context.peerId, data)
+  fileChunkAction.onMessage = (data, peerId) => {
+    handlers.onFileChunk?.(peerId, data)
   }
 
-  joinReqAction.onMessage = (data, context) => {
-    log.info('approval', '收到加入请求', { from: context.peerId, name: data.name })
-    handlers.onJoinRequest?.(context.peerId, data)
+  joinReqAction.onMessage = (data, peerId) => {
+    log.info('approval', '收到加入请求', { from: peerId, name: data.name })
+    handlers.onJoinRequest?.(peerId, data)
   }
 
-  approvalAction.onMessage = (data, context) => {
-    log.info('approval', '收到审批结果', { from: context.peerId, approved: data.approved })
-    handlers.onApproval?.(context.peerId, data.approved)
+  approvalAction.onMessage = (data, peerId) => {
+    log.info('approval', '收到审批结果', { from: peerId, approved: data.approved })
+    handlers.onApproval?.(peerId, data.approved)
   }
 
   const sendJoinRequest = (to: string) => {
