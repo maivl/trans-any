@@ -8,7 +8,7 @@ import {
   setPeers, setMessages,
   connStatus, setConnStatus, setSelfId, setSignaling, setWaitingLong, peers,
   addTransfer, updateTransfer, addReceived, pushToast, resetStore,
-  setRole, setApprovalState, pendingRequests, setPendingRequests,
+  setRole, setApprovalState, approvalState, pendingRequests, setPendingRequests,
 } from '../store'
 
 /** 文件分片大小（base64 字符数） */
@@ -46,10 +46,13 @@ export function useRoom(profile: () => Profile, isCreator: () => boolean) {
       profile(),
       {
         onPeerJoin: (peer) => {
-          if (!isCreator()) {
-            ctrl.sendJoinRequest(peer.id)
-            setApprovalState('requesting')
-          }
+          // 加入者只在自己还没获批时请求加入。已获批的成员遇到新设备加入
+          // 时不能再被打回"等待审批"，否则多设备顺序加入会互相顶掉。
+          if (isCreator()) return
+          const state = approvalState()
+          if (state === 'approved' || state === 'denied') return
+          ctrl.sendJoinRequest(peer.id)
+          setApprovalState('requesting')
         },
         onPeerLeave: (peerId) => {
           setPeers((p) => {
@@ -66,7 +69,9 @@ export function useRoom(profile: () => Profile, isCreator: () => boolean) {
             const prev = p[peer.id]
             const isFirst = !prev || prev.name === '…'
             const next = { ...p, [peer.id]: peer }
-            if (isFirst) {
+            // 仅当已实际获批（加入者侧）才提示已连接；房主侧审批前不提示，
+            // 避免和"请求加入""正在连接"堆成一片。房主在批准时另有反馈。
+            if (isFirst && !isCreator() && approvalState() === 'approved') {
               setTimeout(() => {
                 pushToast(`${peer.name} 已连接`, 'success')
                 setMessages((m) => [...m, systemMsg(peer.id, peer.name, peer.color, '已连接')])
@@ -92,13 +97,16 @@ export function useRoom(profile: () => Profile, isCreator: () => boolean) {
         },
         onPeerHandshake: () => {
           setConnStatus('handshaking')
-          pushToast('已发现对端，正在连接…', 'info')
+          // 房主侧不提示：紧接着会有可操作的"请求加入"，避免弹窗堆叠
+          if (!isCreator()) pushToast('已发现对端，正在连接…', 'info')
         },
         onJoinError: () => {
           pushToast('连接失败', 'error')
           if (Object.keys(peers()).length === 0) setConnStatus('connecting')
         },
         onJoinRequest: (peerId, prof) => {
+          // 只有房主审批加入请求，加入者之间不互发/互收，避免噪音和无效请求堆积
+          if (!isCreator()) return
           setPendingRequests((reqs) => {
             if (reqs.some((r) => r.peerId === peerId)) return reqs
             return [...reqs, { peerId, name: prof.name, color: prof.color, time: Date.now() }]
